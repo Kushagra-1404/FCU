@@ -1,0 +1,35 @@
+.fcu-container {
+  text-align: center;
+  padding: 50px;
+  background: #f4f7fb;
+  height: 100vh;
+}
+
+.fcu-title {
+  font-size: 2.5rem;
+  margin-bottom: 40px;
+  color: #003366;
+}
+
+.fcu-options {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+}
+
+.fcu-button {
+  padding: 12px 25px;
+  font-size: 16px;
+  font-weight: bold;
+  background: #0055cc;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.fcu-button:hover {
+  background: #003d99;
+}
+
