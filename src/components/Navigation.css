@@ -1,0 +1,59 @@
+/* Simple horizontal navbar pinned to top */
+.nav {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  background: #ffffff;
+  border-bottom: 1px solid #e5e7eb; /* gray-200 */
+}
+
+.nav__content {
+  max-width: 1280px;
+  margin: 0 auto;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  gap: 12px;
+}
+
+.nav__logo{
+  display: block;
+  height: 45px;
+  width: auto;
+}
+
+.nav__spacer {
+  flex: 1 1 auto;
+}
+
+.nav__logout {
+  appearance: none;
+  border: none;
+  outline: none;
+  background: #ef4444; /* red-500 */
+  color: #ffffff;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 120ms ease-in-out, transform 60ms ease-in-out;
+}
+
+.nav__logout:hover {
+  background: #dc2626; /* red-600 */
+}
+
+.nav__logout:active {
+  transform: translateY(1px);
+}
+
+@media (prefers-color-scheme: dark) {
+  .nav {
+    background: #0b0f14;
+    border-bottom-color: #1f2937; /* gray-800 */
+  }
+  .nav__logout {
+    color: #fff;
+  }
+}

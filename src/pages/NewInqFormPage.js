@@ -205,7 +205,75 @@ export default function NewInqFormPage() {
     const consumerID = generateConsumerId();
     const applicationDate = getFormattedApplicationDate();
     const applicationID = `FCU${consumerID}`;
-    let data = {
+    let hunterDocId=formData.idType;
+    if(hunterDocId==="PAN") hunterDocId="PAN CARD";
+    else if(hunterDocId==="Voter's ID") hunterDocId="VOTERS CARD";
+    else if(hunterDocId==="Driving License") hunterDocId="DRIVING LISENCE";
+    else if(hunterDocId==="Ration Card ID") hunterDocId="RATION CARD";
+    let hunterData = {
+      "requestRequestFile": {
+        "applicationSegment": {
+          "applicationDate": applicationDate,
+          "applicationId": applicationID,
+          "loanAmount": formData.loanAmount,
+          "hunterInputSegment": {
+            "sourceId": "66570658",
+            "subProductType": "TWL",
+            "requestType": "INDV",
+            "requestSource": "FTWL"
+          }
+        },
+        "submission": {
+          // "productCode": formData.loanType,
+          "productCode": "TWL_INDV",
+          "term": formData.term,
+          "assetVal": 63750,
+          "applicants": [
+            {
+              "applicantType": "MAIN_APPLICANT",
+              "consumerId": consumerID,
+              "fstNme": formData.fName,
+              "lstNme": formData.lName,
+              "dob": formData.dob,//"1997-09-13",
+              "age": age,
+              "Address": [
+                {
+                  "addTyp": formData.address1Type.toUpperCase(),
+                  "add": formData.address1Line1,
+                  "cty": formData.address1City,
+                  "ste": formData.address1State,
+                  "ctry": "INDIA",
+                  "pin": formData.address1Pincode
+                },
+                {
+                  "addTyp": formData.address2Type.toUpperCase(),
+                  "add": formData.address2Line1,
+                  "cty": formData.address2City,
+                  "ste": formData.address2State,
+                  "ctry": "INDIA",
+                  "pin": formData.address2Pincode
+                }
+              ],
+              "PhoneNumbers": [
+                {
+                  // "phoneType": formData.phone1Type.toUpperCase(),
+                  "phoneType": "MOBILE",
+                  "telNo": formData.phone1
+                }
+              ],
+              "emails": [],
+              "Ids": [
+                {
+                  "docTyp": hunterDocId.toUpperCase,
+                  "docNo": formData.idValue.toUpperCase()
+                }
+              ]
+            }
+          ]
+        }
+      }
+    };
+    let crifData = {
       "REQUEST-REQUEST-FILE": {
         "HEADER-SEGMENT": {
           "PRODUCT-TYPE": "LOS-PD0011"
@@ -313,33 +381,64 @@ export default function NewInqFormPage() {
         }
       }
     };
-    data = JSON.stringify(data, null, 2);
-    console.log(data);
+    crifData = JSON.stringify(crifData, null, 2);
+    const hunterPayload = JSON.stringify(hunterData, null, 2);
+    console.log(crifData);
+    console.log(hunterPayload);
     try {
-      // Example: POST to an API endpoint
-      const response = await fetch("http://localhost:8080/crifBureau", {
-        method: "POST",
-        headers: {
+      // const commonHeaders = {
+      //   // 'authorization': 'PmONzOGA24XLxALvN8n02366rfiFewuWUrBY1dGYcO7kBv0hgyuryh04OImhDoKC',
+      //   authorization: '1234',
+      //   'FTWL-MOCK': 'TRUE',
+      //   'Content-Type': 'application/json',
+      // };
+
+      // Fire both requests; we want both to succeed before showing success.
+      const [crifResponse, hunterResponse] = await Promise.all([
+        fetch("http://localhost:8080/crifBureau", {
+          method: "POST",
+          headers: {
           // 'authorization': 'PmONzOGA24XLxALvN8n02366rfiFewuWUrBY1dGYcO7kBv0hgyuryh04OImhDoKC',
           'authorization': '1234',
           'FTWL-MOCK': 'TRUE',
           'Content-Type': 'application/json', // tell server it's JSON
-        },
-        body: data,
-      });
+          },
+          body: crifData,
+        }),
+        fetch("http://localhost:8081/hunter/twlIndv", {
+          method: "POST",
+          headers: {
+          // 'authorization': '10db646a306cc9000e2e82b99d9990e019174985e1de5fc281d8b58e5beb0e66',
+          'authorization': '1234',
+          // 'FTWL-MOCK': 'TRUE',
+          'Content-Type': 'application/json', // tell server it's JSON
+          },
+          body: hunterPayload,
+        })
+      ]);
 
-      if (response.ok) {
-        toast.success("✅ Form submitted successfully.");
+      const failureMessages = [];
+      if (!crifResponse.ok) {
+        const errorText = await crifResponse.text();
+        console.log("CRIF response status:", crifResponse.status);
+        failureMessages.push(`CRIF API failed: ${errorText || crifResponse.status}`);
+      }
+      if (!hunterResponse.ok) {
+        const errorText = await hunterResponse.text();
+        console.log("Hunter response status:", hunterResponse.status);
+        failureMessages.push(`Hunter API failed: ${errorText || hunterResponse.status}`);
+      }
+
+      if (failureMessages.length === 0) {
+        toast.success("Form submitted succesfully");
       } else {
-        const errorText = await response.text();
-        console.log("Response status:", response.status);
-        toast.error("❌ Failed to submit form: \n" + errorText);
+        toast.error(failureMessages.join("\n"));
       }
     } catch (error) {
       console.log(error);
       toast.error("⚠️ Error: " + error.message);
       // alert("⚠️ Error: " + error.message);
-    }finally {
+    } finally {
       setLoading(false); //stop loading
     }
   };
@@ -393,7 +492,7 @@ export default function NewInqFormPage() {
                     fName: `Invalid first name format`
                   }));
                 }
-                else if(e.target.value.length > 50) {
+                else if (e.target.value.length > 50) {
                   setErrors((error) => ({
                     ...error,
                     fName: `First name must be less than 100 characters`
@@ -414,7 +513,7 @@ export default function NewInqFormPage() {
                     middleName: `Invalid middle name format`
                   }));
                 }
-                else if(e.target.value.length > 50) {
+                else if (e.target.value.length > 50) {
                   setErrors((error) => ({
                     ...error,
                     middleName: `Middle name must be less than 100 characters`
@@ -435,7 +534,7 @@ export default function NewInqFormPage() {
                     lName: `Invalid last name format`
                   }));
                 }
-                else if(e.target.value.length > 50) {
+                else if (e.target.value.length > 50) {
                   setErrors((error) => ({
                     ...error,
                     lName: `Last name must be less than 100 characters`
@@ -499,7 +598,7 @@ export default function NewInqFormPage() {
                     fathersName: `Invalid fathers name format`
                   }));
                 }
-                else if(e.target.value.length > 100){
+                else if (e.target.value.length > 100) {
                   setErrors((error) => ({
                     ...error,
                     fathersName: `Fathers name must be less than 100 characters`
@@ -564,28 +663,28 @@ export default function NewInqFormPage() {
               <div>
                 <label>Address-1 *</label>
                 <input name="address1Line1" placeholder="House, Building" value={formData.address1Line1} onChange={(e) => {
-                    const value = e.target.value;
-                      setFormData({ ...formData, address1Line1: value });
-                      if (value.length > 300) {
-                        setErrors({ ...errors, address1Line1: "Address 1 Line 1 must be less than 300 characters" });
-                      }else {
-                        const { address1Line1, ...rest } = errors;
-                        setErrors(rest); // clear error if valid
-                      }
-                  }} required />
+                  const value = e.target.value;
+                  setFormData({ ...formData, address1Line1: value });
+                  if (value.length > 300) {
+                    setErrors({ ...errors, address1Line1: "Address 1 Line 1 must be less than 300 characters" });
+                  } else {
+                    const { address1Line1, ...rest } = errors;
+                    setErrors(rest); // clear error if valid
+                  }
+                }} required />
               </div>
               <div>
                 <label>City *</label>
                 <input name="address1City" placeholder="City / Tehsil" value={formData.address1City} onChange={(e) => {
-                    const value = e.target.value;
-                      setFormData({ ...formData, address1City: value });
-                      if (value.length > 100) {
-                        setErrors({ ...errors, address1City: "Address 1 City must be less than 100 characters" });
-                      }else {
-                        const { address1City, ...rest } = errors;
-                        setErrors(rest); // clear error if valid
-                      }
-                  }} required />
+                  const value = e.target.value;
+                  setFormData({ ...formData, address1City: value });
+                  if (value.length > 100) {
+                    setErrors({ ...errors, address1City: "Address 1 City must be less than 100 characters" });
+                  } else {
+                    const { address1City, ...rest } = errors;
+                    setErrors(rest); // clear error if valid
+                  }
+                }} required />
               </div>
               <div>
                 <label>Pincode *</label>
@@ -676,28 +775,28 @@ export default function NewInqFormPage() {
               <div>
                 <label>Address-2 </label>
                 <input name="address2Line1" placeholder="House, Building" value={formData.address2Line1} onChange={(e) => {
-                    const value = e.target.value;
-                      setFormData({ ...formData, address2Line1: value });
-                      if (value.length > 300) {
-                        setErrors({ ...errors, address2Line1: "Address 2 Line 1 must be less than 300 characters" });
-                      }else {
-                        const { address2Line1, ...rest } = errors;
-                        setErrors(rest); // clear error if valid
-                      }
-                  }} />
+                  const value = e.target.value;
+                  setFormData({ ...formData, address2Line1: value });
+                  if (value.length > 300) {
+                    setErrors({ ...errors, address2Line1: "Address 2 Line 1 must be less than 300 characters" });
+                  } else {
+                    const { address2Line1, ...rest } = errors;
+                    setErrors(rest); // clear error if valid
+                  }
+                }} />
               </div>
               <div>
                 <label>City</label>
                 <input name="address2City" placeholder="City / Tehsil" value={formData.address2City} onChange={(e) => {
-                    const value = e.target.value;
-                      setFormData({ ...formData, address2City: value });
-                      if (value.length > 100) {
-                        setErrors({ ...errors, address2City: "Address 2 City must be less than 100 characters" });
-                      }else {
-                        const { address2City, ...rest } = errors;
-                        setErrors(rest); // clear error if valid
-                      }
-                  }} />
+                  const value = e.target.value;
+                  setFormData({ ...formData, address2City: value });
+                  if (value.length > 100) {
+                    setErrors({ ...errors, address2City: "Address 2 City must be less than 100 characters" });
+                  } else {
+                    const { address2City, ...rest } = errors;
+                    setErrors(rest); // clear error if valid
+                  }
+                }} />
               </div>
               <div>
                 <label>Pincode</label>
@@ -889,7 +988,7 @@ export default function NewInqFormPage() {
                     loanAmount: `Invalid loan amount format`
                   }));
                 }
-                else if(e.target.value.length > 50) {
+                else if (e.target.value.length > 50) {
                   setErrors((error) => ({
                     ...error,
                     loanAmount: `Loan amount must be less than 50 digits`
@@ -939,7 +1038,7 @@ export default function NewInqFormPage() {
               <label>Bank ID</label>
               <input name="bankId" placeholder="Bank ID" value={formData.bankId} onChange={handleChange} />
             </div>
-            
+
           </div>
         </fieldset>
         <ul>
